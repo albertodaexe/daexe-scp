@@ -173,3 +173,6 @@ Cópias com data/hora, ex.: online_2026-06-02_1201_v1.html — cada uma é um po
 
 ## v52 — 16/11/2026
 - Apresentação da RAS: separação SCP × BPO revista. Vai para o bloco BPO Financeiro só a meta vinculada exclusivamente ao setor BPO; metas compartilhadas entre setores de SCP (ex.: "SCP - Faturar R$ 940.000,00", "SCP - Obter 1 cliente por gestor…") ficam em Sucesso do Cliente e Projetos. Iniciativa vai para o BPO só quando todas as suas metas são do BPO (ex.: "Projeto Operação Caixa Forte" volta para SCP); iniciativa sem meta vinculada segue o setor da pessoa da ação.
+
+## v53 — 01/12/2026
+- Iniciativas: o filtro de Departamento passa a mostrar somente as iniciativas cujo departamento responsável é o selecionado (antes incluía também iniciativas de outros departamentos ligadas a metas do departamento).

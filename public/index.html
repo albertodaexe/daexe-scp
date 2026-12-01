@@ -2048,7 +2048,7 @@ const App = (() => {
     const qtx=norm(IF.text).trim();
     const lista=rows.filter(i=>{
       if(!iniPeriodoOk(i)) return false;
-      if(IF.dept && !(Number(i.department_id)===+IF.dept || goalsOf(i.id).some(g=>goalDeptIds(g.id,gdepI,gsecI,secsI).has(+IF.dept)))) return false;
+      if(IF.dept && Number(i.department_id)!==+IF.dept) return false;   // v53: só o departamento responsável pela iniciativa
       if(IF.resp && !(ownersOf(i.id).some(a=>a.profile_id===IF.resp) || actsOf(i.id).some(a=>a.who_profile===IF.resp))) return false;
       if(IF.st==='abertas' && !(prog(i)<100 || !actsOf(i.id).length)) return false;
       if(IF.st==='vencidas' && !vencida(i)) return false;
@@ -2067,7 +2067,7 @@ const App = (() => {
         ${fsel('resp','Responsável',profs.filter(p=>p.active!==false||p.id===IF.resp).map(p=>({v:p.id,t:p.name})),150)}
         ${fsel('st','Situação',[{v:'abertas',t:'Em aberto'},{v:'vencidas',t:'Com prazo vencido'},{v:'concluidas',t:'Concluídas'}],140)}
         ${iniAtivo?`<button class="btn btn-light btn-sm" style="margin-bottom:2px" onclick="App.iniClear()">Limpar filtros</button>`:''}</div>
-        <p class="desc" style="margin:8px 0 0">${iniAtivo?`<b>${lista.length}</b> de ${rows.length} iniciativa(s) com os filtros. `:`${rows.length} iniciativa(s). `}Período: iniciativas que sustentam metas do período ou cujas datas cruzam o período. Responsável: da iniciativa ou de alguma ação${IF.resp?' (as ações mostradas são as da pessoa)':''}. Departamento: o da iniciativa ou o das metas vinculadas.</p></div>`;
+        <p class="desc" style="margin:8px 0 0">${iniAtivo?`<b>${lista.length}</b> de ${rows.length} iniciativa(s) com os filtros. `:`${rows.length} iniciativa(s). `}Período: iniciativas que sustentam metas do período ou cujas datas cruzam o período. Responsável: da iniciativa ou de alguma ação${IF.resp?' (as ações mostradas são as da pessoa)':''}. Departamento: o departamento responsável pela iniciativa.</p></div>`;
     v.innerHTML=`<div class="section-head"><h3>Plano de Ação — Iniciativas</h3>${can('contributor')?`<button class="btn btn-accent" onclick="App.editIni()">+ Nova iniciativa</button>`:''}</div>
       ${filtros}
       ${lista.length?lista.map(i=>{ const l=actsOf(i.id); const lv=actsShown(i.id); const p=prog(i); const owns=ownersOf(i.id); return `<div class="card" style="border-left:4px solid var(--accent)">
