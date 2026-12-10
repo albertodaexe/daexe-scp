@@ -397,6 +397,37 @@ body.nav-collapsed .content{margin-left:0}
   .co-kpis{grid-template-columns:repeat(5,1fr)}
 }
 .ras-warn{background:#fdecea;border:1px solid #f5c2bd;color:#9b2c24;border-radius:8px;padding:8px 11px;font-size:13px;margin-bottom:10px}
+/* ===== Mapa de programas (v55) ===== */
+.pgm{background:#fff;border-radius:14px;box-shadow:var(--shadow);padding:22px 24px 16px}
+.pgm-h1{font-size:22px;font-weight:800;color:#1b2559;margin:0}
+.pgm-vis{font-size:12.5px;color:var(--muted);margin:4px 0 16px}
+.pgm-band{display:flex;border:2px solid var(--pc);border-radius:10px;background:var(--pbg);overflow:hidden}
+.pgm-lab{flex:0 0 42px;background:var(--pc);color:#fff;display:flex;align-items:center;justify-content:center}
+.pgm-lab span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;text-align:center;padding:10px 0}
+.pgm-cols{flex:1;display:grid;gap:16px;padding:14px 14px 14px 12px;align-items:start}
+.pgm-obj{display:flex;flex-direction:column;align-items:center;min-width:0}
+.pgm-ot{background:var(--pc);color:#fff;font-weight:800;font-size:12px;text-transform:uppercase;text-align:center;padding:11px 16px;border-radius:3px;max-width:88%;min-width:55%;line-height:1.3}
+.pgm-stem{width:2px;height:12px;background:var(--pc)}
+.pgm-prog{width:100%;border:1.5px dashed var(--pc);border-radius:6px;padding:6px 10px 10px;margin-bottom:8px}
+.pgm-pn{text-align:center;font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--pc);text-transform:uppercase;margin-bottom:7px}
+.pgm-pn small{font-weight:600;opacity:.8;letter-spacing:.5px}
+.pgm-grid{display:grid;gap:9px}
+.pgm-card{position:relative;background:#1b2559;color:#fff;border-radius:3px;min-height:58px;padding:9px 10px 8px 34px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.pgm-card b{font-size:11px;text-transform:uppercase;line-height:1.25;font-weight:700}
+.pgm-card i{font-style:normal;font-size:10.5px;color:#e9c46a;margin-top:4px}
+.pgm-n{position:absolute;left:7px;top:7px;width:20px;height:20px;border-radius:50%;background:var(--pc);color:#fff;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pgm-empty{font-size:12px;color:var(--muted);border:1.5px dashed #cdd5df;border-radius:6px;padding:10px;width:100%;text-align:center}
+.pgm-arrow{display:flex;justify-content:center;color:#4a5670;font-size:14px;line-height:1;padding:4px 0}
+.pgm-foot{font-size:11px;color:var(--muted);margin-top:12px}
+.pg-ini-row{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.pg-ini-row.on{border-color:var(--accent);background:#f4f8fd}
+.pg-deps{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 0 24px;font-size:12px}
+.pg-deps label{display:inline-flex;align-items:center;gap:4px;font-weight:500}
+@media print{
+  .pgm{box-shadow:none;padding:0}
+  .pgm,.pgm *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pgm-band{break-inside:avoid}
+}
 .ras-opt.dis{opacity:.4;cursor:not-allowed}
 .ras-req{color:var(--red)}
 #pres{position:fixed;inset:0;z-index:80;background:#f1f4f8;display:flex;flex-direction:column}
@@ -1258,6 +1289,7 @@ const App = (() => {
     { id:'bsc', label:'Mapa BSC', ico:'🗺️' },
     { id:'okr', label:'Objetivos & Metas', ico:'✅' },
     { id:'iniciativas', label:'Iniciativas', ico:'🚀' },
+    { id:'programas', label:'Programas', ico:'🗂️' },
     { sec:'Acompanhamento' },
     { id:'desempenho', label:'Preenchimento de Metas', ico:'📝' },
     { id:'indicadores', label:'Painel de Metas', ico:'📋' },
@@ -1506,8 +1538,8 @@ const App = (() => {
         </div>`;
       }).join('')}`;
   };
-  App_editDept = (d={}) => modal(d.id?'Editar departamento':'Novo departamento', form([f.text('dp-name','Nome',d.name),f.text('dp-at','Atuação',d.atuacao),`<button class="btn btn-primary btn-block" onclick="App.saveDept(${d.id||0})">Salvar</button>`]));
-  App_saveDept = async (id) => { const row={name:val('dp-name'),atuacao:val('dp-at')}; try{ id?await tUpdate('departments',id,row):await tInsert('departments',row);}catch(e){return toast(e.message);} closeModal(); toast('Salvo'); go('departamentos'); };
+  App_editDept = (d={}) => modal(d.id?'Editar departamento':'Novo departamento', form([f.text('dp-name','Nome',d.name),f.text('dp-sigla','Sigla (usada no mapa de programas, ex.: ADM/FIN)',d.sigla),f.text('dp-at','Atuação',d.atuacao),`<button class="btn btn-primary btn-block" onclick="App.saveDept(${d.id||0})">Salvar</button>`]));
+  App_saveDept = async (id) => { const row={name:val('dp-name'),atuacao:val('dp-at'),sigla:(val('dp-sigla')||'').trim()||null}; try{ id?await tUpdate('departments',id,row):await tInsert('departments',row);}catch(e){return toast(e.message);} closeModal(); toast('Salvo'); go('departamentos'); };
   App_delDept = async (id) => { if(await delRow('departments',id,'Excluir o departamento e seus setores/responsáveis?')) go('departamentos'); };
   App_editProc = (p, deptId) => { p=p||{}; modal(p.id?'Editar setor':'Novo setor', form([f.text('pr-name','Nome do setor',p.name),f.area('pr-desc','Descrição (o que o setor faz)',p.description),
     `<p class="desc">Depois de salvar, use o link <b>pessoas</b> no setor para indicar os responsáveis e os funcionários.</p>`,
@@ -1718,6 +1750,113 @@ const App = (() => {
   };
   App_saveStk = async (id) => { if(!val('stk-name')){ toast('Informe o nome.'); return; } const row={name:val('stk-name'),grupo:val('stk-grupo'),power:+val('stk-power')||3,interest:+val('stk-int')||3,expectations:val('stk-exp')}; try{ id?await tUpdate('stakeholders',id,row):await tInsert('stakeholders',row);}catch(e){return toast(e.message);} closeModal(); toast('Salvo'); go('stakeholders'); };
   App_delStk = async (id) => { if(await delRow('stakeholders',id)) go('stakeholders'); };
+
+  /* ---------- Programas: agrupam iniciativas (projetos) por objetivo estratégico (v55) ---------- */
+  const PG_CORES=[['#2f8a57','#f1f8f3'],['#e29a2d','#fdf6ea'],['#3d5fa8','#eef2fa'],['#c0367a','#fbeef4'],['#5b6b7f','#f2f4f7'],['#2a9d8f','#eef8f7']];
+  const PG_STOP=new Set(['e','de','do','da','dos','das','a','o','para']);
+  function pgSigla(d){ if(!d) return ''; if(d.sigla) return d.sigla; return String(d.name||'').trim().split(/\s+/).filter(w=>!PG_STOP.has(w.toLowerCase())).map(w=>w[0].toUpperCase()).join(''); }
+  function pgDepsTxt(l, D){
+    const ss=(l.interessados||[]).map(id=>pgSigla(D.find(d=>Number(d.id)===Number(id)))).filter(Boolean);
+    if(l.todos_deptos) return (ss.length?ss.join(', ')+' + ':'')+'todos os deptos';
+    return ss.join(', ');
+  }
+  function pgMapa(C){
+    const {P,L,O,PS,I,D,company}=C; let n=0;
+    const persp=[...PS].sort((a,b)=>(a.ord??0)-(b.ord??0));
+    const bands=persp.map((p,k)=>{
+      const [pc,pbg]=PG_CORES[k%PG_CORES.length];
+      // ordem: pela ordem dos programas no mapa; objetivos sem programa vão para o fim
+      const pOrd=(o)=>{ const xs=P.filter(x=>Number(x.objective_id)===Number(o.id)).map(x=>x.ord??0); return xs.length?Math.min(...xs):1e9; };
+      const objs=O.filter(o=>Number(o.perspective_id)===Number(p.id)).sort((a,b)=>pOrd(a)-pOrd(b)||(a.ord??0)-(b.ord??0)||a.id-b.id);
+      if(!objs.length) return '';
+      const colsOf=(cnt)=> objs.length===1 ? Math.max(1,Math.min(cnt,5)) : (cnt>=5?3:(cnt===4?2:Math.max(1,cnt)));
+      const blocks=objs.map(o=>{
+        const progs=P.filter(x=>Number(x.objective_id)===Number(o.id));
+        let w=1;
+        const html=progs.map(pr=>{
+          const ls=L.filter(l=>Number(l.program_id)===Number(pr.id)).sort((a,b)=>(a.ord??0)-(b.ord??0)||a.id-b.id)
+                    .map(l=>({l, i:I.find(i=>Number(i.id)===Number(l.initiative_id))})).filter(x=>x.i);
+          const cols=colsOf(ls.length); w=Math.max(w,cols);
+          return `<div class="pgm-prog"><div class="pgm-pn">${esc(pr.name)} <small>· ${ls.length} ${ls.length===1?'projeto':'projetos'}</small></div>
+            ${ls.length?`<div class="pgm-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${ls.map(x=>{ n++; const dt=pgDepsTxt(x.l,D);
+              return `<div class="pgm-card" title="${esc(x.i.name)} · ${esc(x.i.status||'')}${x.i.progress!=null?' · '+x.i.progress+'%':''}"><span class="pgm-n">${n}</span><b>${esc(String(x.i.name||'').trim())}</b>${dt?`<i>(${esc(dt)})</i>`:''}</div>`; }).join('')}</div>`
+              :'<div class="desc" style="text-align:center;font-size:12px">Nenhum projeto vinculado.</div>'}</div>`;
+        }).join('');
+        return {w, html:`<div class="pgm-obj"><div class="pgm-ot">${esc(o.title)}</div><div class="pgm-stem"></div>${html||'<div class="pgm-empty">Sem programa vinculado</div>'}</div>`};
+      });
+      return `<div class="pgm-band" style="--pc:${pc};--pbg:${pbg}"><div class="pgm-lab"><span>${esc(p.name)}</span></div>
+        <div class="pgm-cols" style="grid-template-columns:${blocks.map(b=>b.w+'fr').join(' ')}">${blocks.map(b=>b.html).join('')}</div></div>`;
+    }).filter(Boolean);
+    const usados=new Set(L.flatMap(l=>[...(l.interessados||[]).map(Number)]));
+    const leg=D.filter(d=>usados.has(Number(d.id))).map(d=>`${esc(pgSigla(d))} = ${esc(String(d.name).trim())}`).join(' · ');
+    const nProj=new Set(L.map(l=>l.initiative_id)).size;
+    return `<div class="pgm"><h2 class="pgm-h1">Mapa Estratégico ${esc(me.org_name||company?.name||'')} · Programas e projetos por objetivo</h2>
+      ${company&&company.vision?`<p class="pgm-vis">Visão: ${esc(company.vision)}</p>`:'<div style="height:12px"></div>'}
+      ${bands.length?bands.join('<div class="pgm-arrow">▲</div>'):'<p class="empty">Cadastre perspectivas e objetivos no Mapa BSC para montar o mapa.</p>'}
+      <div class="pgm-foot">Departamentos interessados entre parênteses${leg?' · '+leg:''} · ${P.length} programas · ${nProj} projetos</div></div>`;
+  }
+  VIEWS.programas = async (v) => {
+    const [P,L,O,PS,I,D,company]=await Promise.all([tList('programs','ord'),tList('program_initiatives','ord'),tList('objectives','ord'),tList('bsc_perspectives','ord'),
+      tList('initiatives','ord'),tList('departments','ord'),sb.from('company').select('*').limit(1).maybeSingle().then(r=>r.data)]);
+    const C={P,L,O,PS,I,D,company}; window.__pg=C;
+    const mode=window.__pgMode||'mapa';
+    const objTxt=(id)=>{ const o=O.find(x=>Number(x.id)===Number(id)); if(!o) return '<span class="desc">Sem objetivo</span>'; const p=PS.find(x=>Number(x.id)===Number(o.perspective_id)); return `${esc(o.title)}${p?`<br><span class="desc" style="font-size:11.5px">${esc(p.name)}</span>`:''}`; };
+    const head=`<div class="card no-print"><div class="section-head"><div><h3>Gestão de Programas</h3><p class="desc">Um programa agrupa os projetos (iniciativas) que atendem a um objetivo estratégico. O mapa mostra, por perspectiva, cada objetivo com seus programas e projetos.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="toggle-group"><button class="${mode==='mapa'?'active':''}" onclick="App.pgMode('mapa')">Mapa de programas</button><button class="${mode==='gerir'?'active':''}" onclick="App.pgMode('gerir')">Gerenciar</button></div>
+      ${mode==='mapa'?'<button class="btn btn-light btn-sm" onclick="App.pgPrint()">🖨️ Imprimir / PDF</button>':''}
+      ${mode==='gerir'&&can('contributor')?'<button class="btn btn-accent btn-sm" onclick="App.editPg()">+ Programa</button>':''}</div></div></div>`;
+    if(mode==='mapa'){ v.innerHTML=head+pgMapa(C); return; }
+    const semProg=I.filter(i=>!L.some(l=>Number(l.initiative_id)===Number(i.id)));
+    const ordPs=(pr)=>{ const o=O.find(x=>Number(x.id)===Number(pr.objective_id)); const p=o&&PS.find(x=>Number(x.id)===Number(o.perspective_id)); return [(p?.ord??99),(o?.ord??99),(pr.ord??0)]; };
+    const Ps=[...P].sort((a,b)=>{ const x=ordPs(a),y=ordPs(b); return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]; });
+    const rows=Ps.map(pr=>{ const ls=L.filter(l=>Number(l.program_id)===Number(pr.id)).sort((a,b)=>(a.ord??0)-(b.ord??0));
+      return `<tr><td><b>${esc(pr.name)}</b>${pr.description?`<br><span class="desc" style="font-size:12px">${esc(pr.description)}</span>`:''}</td><td style="font-size:13px">${objTxt(pr.objective_id)}</td>
+        <td style="font-size:12.5px">${ls.length?ls.map(l=>{ const i=I.find(x=>Number(x.id)===Number(l.initiative_id)); const dt=pgDepsTxt(l,D); return i?`<div>• ${esc(String(i.name).trim())}${dt?` <span class="desc">(${esc(dt)})</span>`:''}</div>`:''; }).join(''):'<span class="desc">Nenhum projeto</span>'}</td>
+        <td>${can('contributor')?`<div class="inline-actions"><button class="btn btn-light btn-sm" onclick="App.pgIni(${pr.id})">Projetos</button><button class="btn btn-light btn-sm" onclick="App.editPg(${pr.id})">Editar</button><button class="btn btn-danger btn-sm" onclick="App.delPg(${pr.id})">Excluir</button></div>`:''}</td></tr>`; }).join('');
+    v.innerHTML=head+`<div class="card"><div class="section-head"><h3>Programas (${P.length})</h3></div><div style="overflow-x:auto"><table><thead><tr><th>Programa</th><th>Objetivo estratégico</th><th>Projetos (departamentos interessados)</th><th></th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="4" class="empty">Nenhum programa cadastrado. Clique em "+ Programa".</td></tr>'}</tbody></table></div></div>
+      <div class="card"><div class="section-head"><div><h3>Iniciativas sem programa (${semProg.length})</h3><p class="desc">Projetos que ainda não estão em nenhum programa e por isso não aparecem no mapa.</p></div></div>
+      ${semProg.length?semProg.map(i=>`<span class="chip" style="margin:0 6px 6px 0;display:inline-block">${esc(String(i.name).trim())}${i.department_id?` <span class="desc">(${esc(pgSigla(D.find(d=>Number(d.id)===Number(i.department_id))))})</span>`:''}</span>`).join(''):'<p class="desc">Todas as iniciativas estão em algum programa.</p>'}</div>`;
+  };
+  App_pgMode=(m)=>{ window.__pgMode=m; go('programas'); };
+  App_pgPrint=()=>{ window.print(); };
+  App_editPg=(id)=>{ const C=window.__pg; const pr=id?(C.P.find(x=>x.id===id)||{}):{};
+    const ps=[...C.PS].sort((a,b)=>(a.ord??0)-(b.ord??0));
+    const opts=[{v:'',t:'— selecione —'}].concat(ps.flatMap(p=>C.O.filter(o=>Number(o.perspective_id)===Number(p.id)).map(o=>({v:o.id,t:`${p.name} · ${o.title}`}))));
+    modal(pr.id?'Editar programa':'Novo programa', form([f.text('pg-name','Nome do programa',pr.name), f.sel('pg-obj','Objetivo estratégico atendido',opts,pr.objective_id||''),
+      f.area('pg-desc','Descrição (opcional)',pr.description), f.num('pg-ord','Ordem no mapa (menor aparece primeiro)',pr.ord??(Math.max(0,...C.P.map(x=>x.ord||0))+1)),
+      `<button class="btn btn-primary btn-block" onclick="App.savePg(${pr.id||0})">Salvar</button>`])); };
+  App_savePg=async(id)=>{ const name=(val('pg-name')||'').trim(); if(!name) return toast('Informe o nome do programa.'); if(!val('pg-obj')) return toast('Selecione o objetivo estratégico.');
+    const row={name,objective_id:+val('pg-obj'),description:(val('pg-desc')||'').trim()||null,ord:+val('pg-ord')||0};
+    try{ id?await tUpdate('programs',id,row):await tInsert('programs',row);}catch(e){return toast(e.message);} closeModal(); toast('Programa salvo'); go('programas'); };
+  App_delPg=async(id)=>{ if(await delRow('programs',id,'Excluir este programa? As iniciativas continuam cadastradas; só o agrupamento é removido.')) go('programas'); };
+  App_pgIni=(id)=>{ const C=window.__pg; const pr=C.P.find(x=>x.id===id); if(!pr) return;
+    const mine=C.L.filter(l=>Number(l.program_id)===Number(id));
+    const outro=(iid)=>C.L.filter(l=>Number(l.initiative_id)===Number(iid)&&Number(l.program_id)!==Number(id)).map(l=>(C.P.find(p=>p.id===l.program_id)||{}).name).filter(Boolean);
+    const oMine=(i)=>{ const l=mine.find(x=>Number(x.initiative_id)===Number(i.id)); return l?(l.ord??0):1e9; };
+    const lst=[...C.I].sort((a,b)=>oMine(a)-oMine(b)||String(a.name).localeCompare(String(b.name)));
+    const deps=[...C.D].sort((a,b)=>(a.ord??0)-(b.ord??0));
+    const body=lst.map(i=>{ const l=mine.find(x=>Number(x.initiative_id)===Number(i.id)); const sel=new Set(l?(l.interessados||[]).map(Number):[Number(i.department_id)].filter(Boolean)); const ot=outro(i.id);
+      return `<div class="pg-ini-row ${l?'on':''}" id="pgr-${i.id}"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer"><input type="checkbox" class="pg-ck" data-iid="${i.id}" ${l?'checked':''} onchange="App.pgIniToggle(${i.id})" style="margin-top:3px">
+        <span>${esc(String(i.name).trim())}${ot.length?`<br><span class="desc" style="font-weight:400;font-size:11.5px">também em: ${esc(ot.join(', '))}</span>`:''}</span></label>
+        <div class="pg-deps" id="pgd-${i.id}" style="${l?'':'display:none'}"><span class="desc">Interessados:</span>${deps.map(d=>`<label><input type="checkbox" class="pg-dp" data-iid="${i.id}" value="${d.id}" ${sel.has(Number(d.id))?'checked':''}>${esc(pgSigla(d))}</label>`).join('')}
+          <label><input type="checkbox" class="pg-all" data-iid="${i.id}" ${l&&l.todos_deptos?'checked':''}>+ todos os deptos</label></div></div>`; }).join('');
+    modal(`Projetos do ${pr.name}`, `<p class="desc" style="margin-bottom:10px">Marque as iniciativas que fazem parte deste programa e os departamentos interessados em cada uma (aparecem entre parênteses no mapa). Os projetos novos entram no fim do programa.</p>
+      <div style="max-height:58vh;overflow:auto;padding-right:4px">${body||'<p class="desc">Nenhuma iniciativa cadastrada.</p>'}</div>
+      <button class="btn btn-primary btn-block" style="margin-top:10px" onclick="App.savePgIni(${id})">Salvar projetos</button>`); };
+  App_pgIniToggle=(iid)=>{ const on=document.querySelector(`.pg-ck[data-iid="${iid}"]`).checked; document.getElementById('pgr-'+iid).classList.toggle('on',on); document.getElementById('pgd-'+iid).style.display=on?'':'none'; };
+  App_savePgIni=async(id)=>{ const C=window.__pg; const old=C.L.filter(l=>Number(l.program_id)===Number(id));
+    const rows=[...document.querySelectorAll('.pg-ck:checked')].map((ck,k)=>{ const iid=+ck.dataset.iid; const prev=old.find(l=>Number(l.initiative_id)===iid);
+      return { program_id:id, initiative_id:iid, ord: prev?(prev.ord??k+1):(Math.max(0,...old.map(l=>l.ord||0))+k+1),
+        interessados:[...document.querySelectorAll(`.pg-dp[data-iid="${iid}"]:checked`)].map(x=>+x.value),
+        todos_deptos:!!document.querySelector(`.pg-all[data-iid="${iid}"]`)?.checked }; });
+    try{
+      const tirar=old.filter(l=>!rows.some(r=>r.initiative_id===Number(l.initiative_id))).map(l=>l.id);
+      if(tirar.length){ const {error}=await sb.from('program_initiatives').delete().in('id',tirar); if(error) throw error; }
+      for(const r of rows){ const prev=old.find(l=>Number(l.initiative_id)===r.initiative_id);
+        if(prev){ await tUpdate('program_initiatives',prev.id,{interessados:r.interessados,todos_deptos:r.todos_deptos}); } else { await tInsert('program_initiatives',r); } }
+    }catch(e){ return toast(e.message); }
+    closeModal(); toast('Projetos do programa salvos'); go('programas'); };
 
   /* ---------- Canvas de Negócio ---------- */
   const CANVAS_BLOCKS=[
@@ -4097,7 +4236,7 @@ const App = (() => {
    'editIni','saveIni','delIni','editAction','saveAction','delAction','manageMs','addMs','toggleMs','delMs','manageOwners','saveOwners','manageDepts','saveDepts','manageIniOwners','saveIniOwners','pfSetGoal','pfSetYear','pfSetMode','pfSetMine','pfRAS','saveRAS','openWeek','saveWeekPopup',
    'diYear','diWeek','diScope','openActWeek','saveActWeek','rasOpen','rasPrev','rasNext','presOpen','presClose','presScope','rasReq','actSt','setRasMode','setRasLembrete','rasLembPrevia','presFilter','pres2Open','pres2Go','pres2Ex','pres2Reset','pres2Som','pres2Close','voteSubmit','votePopClose','p2StartVote','p2RankMode','bscSet','dkGo','dkF','dkFull','dkPrint',
    'indSetYear','indSetMode','indSetDept','indSetResp','indSetQuarter','indWeekSummary','indGoto','editUser','saveUser','inviteUser','doInvite','newNotif','notifToggleTarget','sendNotif','saveProfile','changePassword','saveBranding','sendFeedback','fbSetStatus','delFb',
-   'doRecovery','backToLogin','manageSector','saveSector','indSetSector','indClear','iniFilter','iniClear','pfSetQ','okrFilter','okrClear','orcSet','orcSave','orcCats','orcCatSave','orcFin','orcFinSave','orcExport','relLoad','relSave','relExport','relCount','tutOpen','tutFilter','help']
+   'doRecovery','backToLogin','manageSector','saveSector','indSetSector','indClear','iniFilter','iniClear','pfSetQ','okrFilter','okrClear','orcSet','orcSave','orcCats','orcCatSave','orcFin','orcFinSave','orcExport','relLoad','relSave','relExport','relCount','tutOpen','tutFilter','help','pgMode','pgPrint','editPg','savePg','delPg','pgIni','pgIniToggle','savePgIni']
    .forEach(n=>{ pub[n]=(...a)=>eval('App_'+n)(...a); });
   return Object.assign(pub,{ init });
 })();

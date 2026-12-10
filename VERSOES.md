@@ -179,3 +179,8 @@ Cópias com data/hora, ex.: online_2026-06-02_1201_v1.html — cada uma é um po
 
 ## v54 — 10/12/2026
 - Cultura & Desempenho: pesos por competência. Índice de Desempenho e Maturidade Organizacional passam a ser média ponderada (Σ nota × peso ÷ Σ pesos aplicados). Matriz → card "Pesos das competências" com % para não líderes e líderes, botões "Padrão de mercado" (comportamentais 7,5 / estratégicas 10 → líderes 60/40) e "Pesos iguais". Biblioteca ganha "Peso padrão". Pesos ficam gravados por trimestre na abertura do ciclo; 1T–3T/26 seguem com pesos iguais. SQL: supabase/gpp_11_desempenho_pesos.sql.
+
+## v55 — 10/12/2026
+- Nova página **Estratégia → Programas**: um programa agrupa as iniciativas (projetos) que atendem a um objetivo estratégico. Aba "Gerenciar" (criar/editar/excluir programa, escolher o objetivo, marcar os projetos e os departamentos interessados de cada um, "+ todos os deptos", lista de iniciativas sem programa) e aba "Mapa de programas" (mapa por perspectiva → objetivo → programa → projetos numerados, com siglas dos departamentos; botão Imprimir/PDF).
+- Departamentos ganham o campo **Sigla** (usado no mapa; sem sigla, usa as iniciais).
+- Daexe: 7 programas cadastrados — Cofre Daexe, Rota do Crescimento, Daexe Sustentável, Daexe Referência, Máquina Daexe, Entrega Certa e Organizadores do Futuro — com os 20 projetos do mapa estratégico. SQL: supabase/programas_estrategicos.sql.
