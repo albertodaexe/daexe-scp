@@ -883,6 +883,14 @@ const org = id => D.organizadores.find(o => o.id === id) || { nome: '—' };
 const comp = id => DD.competencias.find(c => c.id === id) || { nome: '—', ordem: 999 };
 const STATUS_PDI = { 'a definir': 'A definir', planejada: 'Planejada', 'em andamento': 'Em andamento', concluida: 'Concluída', cancelada: 'Cancelada' };
 const TIPOS_COMP = { comportamental: 'Comportamental', estrategica: 'Estratégica', tecnica: 'Técnica' };
+/* v54: pesos das competências — média ponderada Σ(nota × peso) ÷ Σ(pesos aplicados) */
+const pesoPadrao = k => (k && k.peso !== undefined && k.peso !== null) ? Number(k.peso) : (k && k.tipo === 'comportamental' ? 7.5 : 10);
+const pesoMercado = k => (k && k.tipo === 'comportamental' ? 7.5 : 10);
+function pesosTri(t) {
+  const l = (DD.pesos || []).filter(p => p.trimestre === t);
+  return l.length ? Object.fromEntries(l.map(p => [p.competencia_id, Number(p.peso)])) : null;
+}
+const fmtPeso = v => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
 
 function trisDes() { return [...new Set([...DD.itens.map(i => i.trimestre), ...DD.avaliacoes.map(a => a.trimestre)])].sort(porTri); }
 function trisResultado() { return DD.org.map(o => o.trimestre).sort(porTri); }
@@ -906,6 +914,8 @@ async function carregarDes() {
   const { data, error } = await sb.rpc('gpp_admin_des_painel');
   if (error) { $('#conteudo').innerHTML = `<div class="aviso erro">Erro ao carregar o Desempenho: ${esc(msgErro(error))}</div>`; return false; }
   DD = data;
+  const pz = await sb.rpc('gpp_admin_des_pesos');   // v54: pesos por trimestre (null = SQL gpp_11 ainda não rodado)
+  DD.pesos = pz.error ? null : (pz.data || []);
   const tr = trisResultado();
   if (!triDes || !tr.includes(triDes)) triDes = tr.length ? tr[tr.length - 1] : null;
   return true;
@@ -977,7 +987,7 @@ function desGeral() {
       <button class="btn sec" id="relGeral">Relatório do trimestre (PDF)</button></div>
     <div class="grade g4">
       <div class="card kpi"><div class="rot">Maturidade Organizacional</div><div class="val">${pc(R.mat)}</div><div class="det">${delta(dMat) || 'média das competências, visão do gestor'}</div></div>
-      <div class="card kpi"><div class="rot">Índice de Desempenho médio</div><div class="val">${pc(R.media)}</div><div class="det">${delta(dMed) || 'nota do gestor ÷ 3'}</div></div>
+      <div class="card kpi"><div class="rot">Índice de Desempenho médio</div><div class="val">${pc(R.media)}</div><div class="det">${delta(dMed) || 'média ponderada do gestor ÷ 3'}</div></div>
       <div class="card kpi"><div class="rot">NPS de Liderança</div><div class="val">${R.nps ? n1(R.nps.nps) : '—'}</div><div class="det">${R.nps ? `${R.nps.n} resposta(s) · ${R.nps.promotores} promotores, ${R.nps.detratores} detratores` : 'não medido neste trimestre'}</div></div>
       <div class="card kpi"><div class="rot">Avaliados pelo gestor</div><div class="val">${R.comGestor.length}</div><div class="det">${R.autos} autoavaliação(ões)</div></div>
     </div>
@@ -1331,12 +1341,13 @@ function desMatriz() {
         : `<p class="sub" style="margin:0 0 10px">Sem itens em ${esc(t)}.</p>
            ${tris.filter(x => x !== t && DD.itens.some(i => i.trimestre === x)).length ? `<div class="acoes"><span>Copiar de</span><select id="mDe" style="padding:8px;border:1px solid var(--borda-forte);border-radius:8px">${tris.filter(x => x !== t && DD.itens.some(i => i.trimestre === x)).reverse().map(x => `<option>${esc(x)}</option>`).join('')}</select><button class="btn sec" id="mCopiar">Copiar matriz</button></div>` : ''}`}
     </div>
+    ${itens.length ? cardPesos(t, itens, travado) : ''}
     <div class="card">
       <div class="acoes" style="justify-content:space-between;margin-bottom:8px">
         <div><h2 style="margin:0">Biblioteca de competências</h2><p class="sub" style="margin:2px 0 0">Mapa de competências DAEXE. A matriz de cada trimestre escolhe daqui os comportamentos priorizados.</p></div>
         <button class="btn sec" id="cNova">+ Competência</button></div>
-      <div class="tabela-wrap"><table><thead><tr><th>Competência</th><th>Tipo</th><th>Valor / estratégia</th><th>Comportamentos</th><th>Situação</th><th></th></tr></thead>
-        <tbody>${DD.competencias.map(k => `<tr style="${k.ativo ? '' : 'opacity:.55'}"><td><b>${esc(k.nome)}</b>${k.so_lideres ? ' <span class="tag neutro">líderes</span>' : ''}</td><td>${TIPOS_COMP[k.tipo] || k.tipo}</td><td>${esc(k.valor || '—')}</td>
+      <div class="tabela-wrap"><table><thead><tr><th>Competência</th><th>Tipo</th><th class="num">Peso padrão</th><th>Valor / estratégia</th><th>Comportamentos</th><th>Situação</th><th></th></tr></thead>
+        <tbody>${DD.competencias.map(k => `<tr style="${k.ativo ? '' : 'opacity:.55'}"><td><b>${esc(k.nome)}</b>${k.so_lideres ? ' <span class="tag neutro">líderes</span>' : ''}</td><td>${TIPOS_COMP[k.tipo] || k.tipo}</td><td class="num">${fmtPeso(pesoPadrao(k))}</td><td>${esc(k.valor || '—')}</td>
           <td style="font-size:13px">${k.comportamentos.map(esc).join('<br>') || '—'}</td><td>${k.ativo ? '<span class="tag ok">Ativa</span>' : '<span class="tag neutro">Inativa</span>'}</td>
           <td><div class="acoes" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sec mini" data-edk="${k.id}">Editar</button>
             <button class="btn perigo mini" data-delk="${k.id}" ${k.em_uso ? 'disabled title="Já usada em matrizes ou PDI: desative em vez de excluir"' : ''}>Excluir</button></div></td></tr>`).join('')}</tbody></table></div></div>`;
@@ -1346,9 +1357,61 @@ function desMatriz() {
   if ($('#mCopiar')) $('#mCopiar').onclick = async () => rpcDes('gpp_admin_des_copiar_matriz', { p_de: $('#mDe').value, p_para: t }, n => `${n} itens copiados para ${t}.`);
   el.querySelectorAll('[data-edi]').forEach(b => b.onclick = () => editarItem(DD.itens.find(i => i.id === Number(b.dataset.edi)), t, travado));
   el.querySelectorAll('[data-deli]').forEach(b => b.onclick = async () => { if (confirm('Remover este item da matriz?')) await rpcDes('gpp_admin_des_excluir_item', { p_id: Number(b.dataset.deli) }, 'Item removido.'); });
+  ligarPesos(el, t, itens);
   $('#cNova').onclick = () => editarCompetencia(null);
   el.querySelectorAll('[data-edk]').forEach(b => b.onclick = () => editarCompetencia(DD.competencias.find(k => k.id === Number(b.dataset.edk))));
   el.querySelectorAll('[data-delk]').forEach(b => b.onclick = async () => { if (confirm('Excluir esta competência da biblioteca?')) await rpcDes('gpp_admin_des_excluir_competencia', { p_id: Number(b.dataset.delk) }, 'Competência excluída.'); });
+}
+
+function cardPesos(t, itens, travado) {
+  if (DD.pesos === null) return `<div class="card"><h2 style="margin:0 0 6px">Pesos das competências</h2>
+    <div class="aviso">Para usar pesos, rode o arquivo <b>supabase/gpp_11_desempenho_pesos.sql</b> no SQL Editor do Supabase.</div></div>`;
+  const gravados = pesosTri(t);
+  const cids = [...new Set(itens.map(i => i.competencia_id))].sort((a, b) => comp(a).ordem - comp(b).ordem);
+  const soLid = cid => itens.filter(i => i.competencia_id === cid).every(i => i.so_lideres);
+  const valor = cid => gravados ? (gravados[cid] ?? 0) : (travado ? 1 : pesoPadrao(comp(cid)));
+  const encerrado = DD.ciclos.some(c => c.trimestre === t && c.status === 'encerrado') || (travado && !DD.ciclos.some(c => c.trimestre === t));
+  const situacao = gravados ? 'Pesos gravados para este trimestre.'
+    : travado ? 'Este trimestre não tem pesos gravados: todas as competências valem o mesmo (peso 1).'
+    : 'Ainda não gravados: valem os pesos padrão da biblioteca, que serão gravados na abertura do ciclo.';
+  return `<div class="card">
+    <div class="acoes" style="justify-content:space-between;margin-bottom:8px">
+      <div><h2 style="margin:0">Pesos das competências em ${esc(t)}</h2>
+        <p class="sub" style="margin:2px 0 0">Índice = média ponderada: Σ(nota da competência × peso) ÷ Σ(pesos das competências que a pessoa responde). ${esc(situacao)}</p></div>
+      <div class="acoes"><button class="btn sec mini" id="pMercado" title="Comportamentais 7,5 e estratégicas/técnicas 10">Padrão de mercado</button>
+        <button class="btn sec mini" id="pIguais">Pesos iguais</button><button class="btn" id="pSalvar">Salvar pesos</button></div></div>
+    ${encerrado ? '<div class="aviso" style="margin-bottom:8px">Trimestre já avaliado: ao salvar, os índices, a maturidade e os relatórios deste trimestre são recalculados.</div>' : ''}
+    <div class="tabela-wrap"><table><thead><tr><th>Competência</th><th>Tipo</th><th>Quem responde</th><th class="num">Peso</th><th class="num">% não líderes</th><th class="num">% líderes</th></tr></thead>
+      <tbody>${cids.map(cid => `<tr><td><b>${esc(comp(cid).nome)}</b></td><td>${TIPOS_COMP[comp(cid).tipo] || comp(cid).tipo}</td><td>${soLid(cid) ? 'Só líderes' : 'Todos'}</td>
+        <td class="num"><input class="pPeso" data-cid="${cid}" data-lid="${soLid(cid) ? 1 : 0}" type="number" min="0" max="1000" step="0.5" value="${valor(cid)}" style="width:80px;text-align:right;padding:4px 6px;border:1px solid var(--borda-forte);border-radius:6px"></td>
+        <td class="num pPctN" data-cid="${cid}">—</td><td class="num pPctL" data-cid="${cid}">—</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="3"><b>Total</b></td><td class="num" id="pTot">—</td><td class="num" id="pTotN">—</td><td class="num" id="pTotL">—</td></tr></tfoot></table></div>
+    <p class="sub" style="margin:8px 0 0">Padrão de mercado sugerido: média ponderada com pesos por grupo de competências. Para líderes, comportamentais (valores) somam 60% e estratégicas/liderança 40%; para os demais, as comportamentais dividem 100% em partes iguais. Ajuste conforme a estratégia do trimestre.</p></div>`;
+}
+
+function ligarPesos(el, t, itens) {
+  const ins = [...el.querySelectorAll('.pPeso')];
+  if (!ins.length) return;
+  const calc = () => {
+    const v = i => Math.max(0, Number(String(i.value).replace(',', '.')) || 0);
+    const totN = ins.filter(i => i.dataset.lid === '0').reduce((a, i) => a + v(i), 0);
+    const totL = ins.reduce((a, i) => a + v(i), 0);
+    ins.forEach(i => {
+      el.querySelector(`.pPctN[data-cid="${i.dataset.cid}"]`).textContent = i.dataset.lid === '1' ? '—' : (totN ? pc(v(i) / totN * 100) : '—');
+      el.querySelector(`.pPctL[data-cid="${i.dataset.cid}"]`).textContent = totL ? pc(v(i) / totL * 100) : '—';
+    });
+    $('#pTot').textContent = fmtPeso(totL); $('#pTotN').textContent = totN ? '100%' : '—'; $('#pTotL').textContent = totL ? '100%' : '—';
+  };
+  ins.forEach(i => i.oninput = calc); calc();
+  $('#pMercado').onclick = () => { ins.forEach(i => i.value = pesoMercado(comp(Number(i.dataset.cid)))); calc(); };
+  $('#pIguais').onclick = () => { ins.forEach(i => i.value = 1); calc(); };
+  $('#pSalvar').onclick = async () => {
+    const p = {}; let ruim = false;
+    ins.forEach(i => { const n = Number(String(i.value).replace(',', '.')); if (!(n >= 0 && n <= 1000)) ruim = true; p[i.dataset.cid] = String(n); });
+    if (ruim) return toast('Use pesos entre 0 e 1000.');
+    if (!Object.values(p).some(x => Number(x) > 0)) return toast('Informe ao menos um peso maior que zero.');
+    await rpcDes('gpp_admin_des_salvar_pesos', { p_trimestre: t, p_pesos: p }, `Pesos de ${t} salvos.`);
+  };
 }
 
 function editarItem(i, t, travado) {
@@ -1369,20 +1432,21 @@ function editarItem(i, t, travado) {
 }
 
 function editarCompetencia(k) {
-  k = k || { id: '', nome: '', tipo: 'comportamental', valor: '', descricao: '', comportamentos: [], so_lideres: false, ativo: true };
+  k = k || { id: '', nome: '', tipo: 'comportamental', valor: '', descricao: '', comportamentos: [], so_lideres: false, ativo: true, peso: null };
   dialogo(k.id ? 'Editar competência' : 'Nova competência', `
     <label class="campo">Nome<input id="ek_nome" value="${esc(k.nome)}"></label>
     <div class="grade" style="grid-template-columns:1fr 1fr;gap:12px">
       <label class="campo" style="margin:0">Tipo<select id="ek_tipo">${Object.entries(TIPOS_COMP).map(([v, t]) => `<option value="${v}" ${k.tipo === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="campo" style="margin:0">Valor / estratégia associada<input id="ek_valor" value="${esc(k.valor || '')}"></label></div>
-    <label class="campo" style="margin-top:12px">Descrição<textarea id="ek_desc" rows="2">${esc(k.descricao || '')}</textarea></label>
+    <label class="campo" style="margin-top:12px">Peso padrão (usado nas novas matrizes)<input id="ek_peso" type="number" min="0" max="1000" step="0.5" value="${k.id ? pesoPadrao(k) : ''}" placeholder="comportamental 7,5 · estratégica/técnica 10"></label>
+    <label class="campo">Descrição<textarea id="ek_desc" rows="2">${esc(k.descricao || '')}</textarea></label>
     <label class="campo">Comportamentos observáveis (um por linha)<textarea id="ek_comp" rows="4">${esc((k.comportamentos || []).join('\n'))}</textarea></label>
     <label class="check"><input type="checkbox" id="ek_lider" ${k.so_lideres ? 'checked' : ''}> Padrão: só líderes respondem</label>
     <label class="check"><input type="checkbox" id="ek_ativo" ${k.ativo ? 'checked' : ''}> Ativa (aparece para novas matrizes)</label>
     <p class="sub" style="margin:0">Mudar a biblioteca não altera matrizes já aplicadas: o texto de cada trimestre fica congelado.</p>`,
     [{ t: 'Salvar', fn: async d => ok(await rpcDes('gpp_admin_des_salvar_competencia', { p: { id: k.id, nome: $('#ek_nome', d).value, tipo: $('#ek_tipo', d).value,
         valor: $('#ek_valor', d).value, descricao: $('#ek_desc', d).value, comportamentos: $('#ek_comp', d).value.split('\n'),
-        so_lideres: $('#ek_lider', d).checked, ativo: $('#ek_ativo', d).checked } }, 'Competência salva.')) }], 600);
+        so_lideres: $('#ek_lider', d).checked, ativo: $('#ek_ativo', d).checked, peso: $('#ek_peso', d).value } }, 'Competência salva.')) }], 600);
 }
 
 /* ----- PDI ----- */

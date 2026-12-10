@@ -176,3 +176,6 @@ Cópias com data/hora, ex.: online_2026-06-02_1201_v1.html — cada uma é um po
 
 ## v53 — 01/12/2026
 - Iniciativas: o filtro de Departamento passa a mostrar somente as iniciativas cujo departamento responsável é o selecionado (antes incluía também iniciativas de outros departamentos ligadas a metas do departamento).
+
+## v54 — 10/12/2026
+- Cultura & Desempenho: pesos por competência. Índice de Desempenho e Maturidade Organizacional passam a ser média ponderada (Σ nota × peso ÷ Σ pesos aplicados). Matriz → card "Pesos das competências" com % para não líderes e líderes, botões "Padrão de mercado" (comportamentais 7,5 / estratégicas 10 → líderes 60/40) e "Pesos iguais". Biblioteca ganha "Peso padrão". Pesos ficam gravados por trimestre na abertura do ciclo; 1T–3T/26 seguem com pesos iguais. SQL: supabase/gpp_11_desempenho_pesos.sql.
