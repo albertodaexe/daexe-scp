@@ -707,6 +707,7 @@ body.nav-collapsed .content{margin-left:0}
         </div>
         <div class="topbar-actions">
           <button class="btn btn-light btn-sm help-btn" onclick="App.help()" title="Como preencher esta página">❔ Ajuda</button>
+          <span id="master-org"></span>
           <span id="role-badge" class="role-badge"></span>
         </div>
       </header>
@@ -1207,9 +1208,22 @@ const App = (() => {
       const { data:prof } = await sb.from('profiles').select('*').eq('id', user.id).single();
       me = prof || { id:user.id, name:user.email, email:user.email, role:'viewer' };
       if(me.org_id){ const { data:org } = await sb.from('organizations').select('name, logo_url, primary_color, accent_color, org_chart_image').eq('id', me.org_id).single(); if(org){ me.org_name=org.name; me.org_logo=org.logo_url; me.org_primary=org.primary_color; me.org_accent=org.accent_color; me.org_chart_image=org.org_chart_image; } }
-      boot();
+      boot(); masterSwitcher();
     }catch(e){ showLogin(); }
   }
+  // v56: administrador master — troca de empresa (todas as organizações) pela barra superior
+  async function masterSwitcher(){
+    const box=document.getElementById('master-org'); if(!box) return;
+    if(!me || !me.is_master){ box.innerHTML=''; return; }
+    const { data, error } = await sb.rpc('master_orgs'); if(error || !data || !data.length){ box.innerHTML=''; return; }
+    box.innerHTML=`<select title="Administrador master: escolha a empresa que deseja acessar" onchange="App.masterOrg(this.value)" style="padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:12.5px;background:#fff;color:var(--navy);max-width:220px">${data.map(o=>`<option value="${o.id}" ${Number(o.id)===Number(me.org_id)?'selected':''}>🏢 ${esc(o.name)}</option>`).join('')}</select>`;
+  }
+  App_masterOrg = async (id) => {
+    if(Number(id)===Number(me.org_id)) return;
+    const { data, error } = await sb.rpc('master_trocar_org', { p_org:+id });
+    if(error){ toast(error.message); masterSwitcher(); return; }
+    toast('Entrando em '+data+'…'); setTimeout(()=>location.reload(), 400);
+  };
   function showLogin(){ document.getElementById('boot').classList.add('hidden'); document.getElementById('app').classList.add('hidden'); document.getElementById('login-screen').classList.remove('hidden'); }
   async function logout(){ await sb.auth.signOut(); me=null; location.reload(); }
   function boot(){
@@ -4236,7 +4250,7 @@ const App = (() => {
    'editIni','saveIni','delIni','editAction','saveAction','delAction','manageMs','addMs','toggleMs','delMs','manageOwners','saveOwners','manageDepts','saveDepts','manageIniOwners','saveIniOwners','pfSetGoal','pfSetYear','pfSetMode','pfSetMine','pfRAS','saveRAS','openWeek','saveWeekPopup',
    'diYear','diWeek','diScope','openActWeek','saveActWeek','rasOpen','rasPrev','rasNext','presOpen','presClose','presScope','rasReq','actSt','setRasMode','setRasLembrete','rasLembPrevia','presFilter','pres2Open','pres2Go','pres2Ex','pres2Reset','pres2Som','pres2Close','voteSubmit','votePopClose','p2StartVote','p2RankMode','bscSet','dkGo','dkF','dkFull','dkPrint',
    'indSetYear','indSetMode','indSetDept','indSetResp','indSetQuarter','indWeekSummary','indGoto','editUser','saveUser','inviteUser','doInvite','newNotif','notifToggleTarget','sendNotif','saveProfile','changePassword','saveBranding','sendFeedback','fbSetStatus','delFb',
-   'doRecovery','backToLogin','manageSector','saveSector','indSetSector','indClear','iniFilter','iniClear','pfSetQ','okrFilter','okrClear','orcSet','orcSave','orcCats','orcCatSave','orcFin','orcFinSave','orcExport','relLoad','relSave','relExport','relCount','tutOpen','tutFilter','help','pgMode','pgPrint','editPg','savePg','delPg','pgIni','pgIniToggle','savePgIni']
+   'doRecovery','backToLogin','manageSector','saveSector','indSetSector','indClear','iniFilter','iniClear','pfSetQ','okrFilter','okrClear','orcSet','orcSave','orcCats','orcCatSave','orcFin','orcFinSave','orcExport','relLoad','relSave','relExport','relCount','tutOpen','tutFilter','help','pgMode','pgPrint','editPg','savePg','delPg','pgIni','pgIniToggle','savePgIni','masterOrg']
    .forEach(n=>{ pub[n]=(...a)=>eval('App_'+n)(...a); });
   return Object.assign(pub,{ init });
 })();

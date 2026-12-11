@@ -184,3 +184,8 @@ Cópias com data/hora, ex.: online_2026-06-02_1201_v1.html — cada uma é um po
 - Nova página **Estratégia → Programas**: um programa agrupa as iniciativas (projetos) que atendem a um objetivo estratégico. Aba "Gerenciar" (criar/editar/excluir programa, escolher o objetivo, marcar os projetos e os departamentos interessados de cada um, "+ todos os deptos", lista de iniciativas sem programa) e aba "Mapa de programas" (mapa por perspectiva → objetivo → programa → projetos numerados, com siglas dos departamentos; botão Imprimir/PDF).
 - Departamentos ganham o campo **Sigla** (usado no mapa; sem sigla, usa as iniciais).
 - Daexe: 7 programas cadastrados — Cofre Daexe, Rota do Crescimento, Daexe Sustentável, Daexe Referência, Máquina Daexe, Entrega Certa e Organizadores do Futuro — com os 20 projetos do mapa estratégico. SQL: supabase/programas_estrategicos.sql.
+
+## v56 — 11/12/2026
+- **Administrador master**: Alberto Coelho (organiza@daexe.com.br) acessa todas as empresas como administrador. Na barra superior aparece a lista de empresas (🏢); ao escolher outra, o sistema recarrega dentro dela. A Daexe continua como empresa de origem (ele segue visível para a equipe da Daexe).
+- Segurança: o próprio usuário não consegue mais trocar a empresa (org_id) nem se marcar como master; só a troca do master faz isso.
+- SQL: supabase/admin_master.sql.
